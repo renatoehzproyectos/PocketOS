@@ -34,18 +34,44 @@ object MouseInput {
         buttons = 0
     }
 
+    /** true mientras TouchpadActivity tiene la captura del puntero (entonces se ignora la lectura directa). */
+    @Volatile var captured = false
+
+    private var listener: com.pocketos.vd.IMouseListener.Stub? = null
+
+    /** Lectura directa de /dev/input vía Shizuku: sigue funcionando cuando el teléfono pierde el foco. */
+    fun startRaw() {
+        val svc = com.pocketos.vd.VdHost.service ?: return
+        val l = object : com.pocketos.vd.IMouseListener.Stub() {
+            override fun onMouse(dx: Int, dy: Int, buttons: Int, wheel: Int) {
+                main.post { if (!captured) apply(dx.toFloat(), dy.toFloat(), buttons, wheel.toFloat()) }
+            }
+        }
+        listener = l
+        try { svc.setMouseListener(l) } catch (_: Throwable) {}
+    }
+
+    fun stopRaw() {
+        listener = null
+        try { com.pocketos.vd.VdHost.service?.setMouseListener(null) } catch (_: Throwable) {}
+    }
+
+    /** Llamado cuando Shizuku acaba de conectar. */
+    fun onServiceReady() { if (present()) startRaw() }
+
     fun onCaptured(e: MotionEvent): Boolean {
         if (!e.isFromSource(InputDevice.SOURCE_MOUSE) && !e.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE)) return false
-        // 1) movimiento (con pointer capture x/y son incrementos relativos)
-        val dx = e.x
-        val dy = e.y
+        val wheel = if (e.actionMasked == MotionEvent.ACTION_SCROLL) e.getAxisValue(MotionEvent.AXIS_VSCROLL) else 0f
+        apply(e.x, e.y, e.buttonState, wheel) // con pointer capture x/y son incrementos relativos
+        return true
+    }
+
+    private fun apply(dx: Float, dy: Float, now: Int, wheel: Float) {
         if (dx != 0f || dy != 0f) {
             val g = if (accel) speed * (1f + (hypot(dx, dy) / 25f).coerceAtMost(1.2f)) else speed
             Pointer.moveRaw(dx * g, dy * g)
             if (buttons and MotionEvent.BUTTON_PRIMARY != 0) Pointer.dragMove()
         }
-        // 2) botones: se detectan por cambio de estado, sea cual sea la acción del evento
-        val now = e.buttonState
         val changed = now xor buttons
         if (changed != 0) {
             buttons = now
@@ -55,15 +81,10 @@ object MouseInput {
             if (changed and MotionEvent.BUTTON_SECONDARY != 0 && now and MotionEvent.BUTTON_SECONDARY != 0) Remote.send("back")
             if (changed and MotionEvent.BUTTON_TERTIARY != 0 && now and MotionEvent.BUTTON_TERTIARY != 0) Remote.send("menu")
         }
-        // 3) rueda
-        if (e.actionMasked == MotionEvent.ACTION_SCROLL) {
-            val v = e.getAxisValue(MotionEvent.AXIS_VSCROLL)
-            if (v != 0f) {
-                Pointer.scroll(v)
-                main.removeCallbacks(flushScroll)
-                main.postDelayed(flushScroll, 120)
-            }
+        if (wheel != 0f) {
+            Pointer.scroll(wheel)
+            main.removeCallbacks(flushScroll)
+            main.postDelayed(flushScroll, 120)
         }
-        return true
     }
 }

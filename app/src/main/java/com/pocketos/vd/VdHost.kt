@@ -32,6 +32,7 @@ object VdHost {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             service = IVdService.Stub.asInterface(binder)
             status = "Connected. Apps open inside Plasma-style windows."
+            com.pocketos.core.input.MouseInput.onServiceReady()
             appCtx?.let { c -> com.pocketos.core.display.launchDesktopOnExternal(c, force = true) }
         }
         override fun onServiceDisconnected(name: ComponentName) {

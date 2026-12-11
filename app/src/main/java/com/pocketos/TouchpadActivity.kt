@@ -47,8 +47,14 @@ class TouchpadActivity : ComponentActivity() {
         val has = MouseInput.present()
         if (has == mouseOn) { if (has) grabMouse(); return }
         mouseOn = has
-        if (has) { Diag.d("Ratón externo detectado: controla el cursor de PocketOS"); grabMouse() }
-        else { Diag.d("Ratón externo desconectado"); MouseInput.reset(); captureView.releasePointerCapture() }
+        if (has) {
+            Diag.d("Ratón externo detectado: controla el cursor de PocketOS")
+            grabMouse()
+            MouseInput.startRaw() // también funciona si otra ventana se lleva el foco
+        } else {
+            Diag.d("Ratón externo desconectado")
+            MouseInput.reset(); MouseInput.stopRaw(); captureView.releasePointerCapture()
+        }
     }
 
     private fun grabMouse() {
@@ -64,7 +70,8 @@ class TouchpadActivity : ComponentActivity() {
 
     override fun onPointerCaptureChanged(hasCapture: Boolean) {
         super.onPointerCaptureChanged(hasCapture)
-        if (!hasCapture) MouseInput.reset()
+        MouseInput.captured = hasCapture
+        MouseInput.reset()
     }
 
     private val listener = object : DisplayManager.DisplayListener {

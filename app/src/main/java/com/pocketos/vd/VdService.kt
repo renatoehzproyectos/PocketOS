@@ -91,6 +91,62 @@ class VdService(private val base: Context) : IVdService.Stub() {
 
     override fun lastError(): String = err
 
+    // --- Ratón físico leído directamente de /dev/input (funciona aunque el teléfono pierda el foco) ---
+    @Volatile private var mouseGen = 0
+    @Volatile private var mouseCb: IMouseListener? = null
+
+    override fun setMouseListener(listener: IMouseListener?) {
+        mouseCb = listener
+        val gen = ++mouseGen
+        if (listener == null) return
+        for (path in mouseDevices()) {
+            Thread({ readMouse(path, gen) }, "vd-mouse").apply { isDaemon = true; start() }
+        }
+    }
+
+    /** Dispositivos con handler "mouse" y ejes REL_X/REL_Y (excluye pantallas táctiles). */
+    private fun mouseDevices(): List<String> {
+        val out = ArrayList<String>()
+        try {
+            for (blk in java.io.File("/proc/bus/input/devices").readText().split("\n\n")) {
+                val ev = Regex("Handlers=.*\\bmouse\\d+.*\\b(event\\d+)|Handlers=.*\\b(event\\d+).*\\bmouse\\d+")
+                    .find(blk)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() } ?: continue
+                val rel = Regex("B: REL=([0-9a-fA-F ]+)").find(blk)?.groupValues?.get(1)
+                    ?.trim()?.split(" ")?.last()?.toLongOrNull(16) ?: continue
+                if ((rel and 3L) == 3L) out += "/dev/input/$ev"
+            }
+        } catch (t: Throwable) { err = "mouse list: ${t.message}" }
+        return out
+    }
+
+    private fun readMouse(path: String, gen: Int) {
+        try {
+            java.io.FileInputStream(path).use { ins ->
+                val buf = ByteArray(24) // struct input_event en arm64: timeval(16) + type(2) + code(2) + value(4)
+                val bb = java.nio.ByteBuffer.wrap(buf).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                var dx = 0; var dy = 0; var wheel = 0; var btn = 0; var sent = 0
+                while (gen == mouseGen) {
+                    var n = 0
+                    while (n < 24) { val r = ins.read(buf, n, 24 - n); if (r < 0) return; n += r }
+                    val type = bb.getShort(16).toInt() and 0xffff
+                    val code = bb.getShort(18).toInt() and 0xffff
+                    val value = bb.getInt(20)
+                    when (type) {
+                        2 -> when (code) { 0 -> dx += value; 1 -> dy += value; 8 -> wheel += value }
+                        1 -> {
+                            val bit = when (code) { 0x110 -> 1; 0x111 -> 2; 0x112 -> 4; else -> 0 } // PRIMARY/SECONDARY/TERTIARY
+                            if (bit != 0) btn = if (value != 0) btn or bit else btn and bit.inv()
+                        }
+                        0 -> if (code == 0 && (dx != 0 || dy != 0 || wheel != 0 || btn != sent)) {
+                            try { mouseCb?.onMouse(dx, dy, btn, wheel) } catch (t: Throwable) { err = "mouse cb: ${t.message}" }
+                            dx = 0; dy = 0; wheel = 0; sent = btn
+                        }
+                    }
+                }
+            }
+        } catch (t: Throwable) { err = "mouse $path: ${t.message}" }
+    }
+
     override fun injectMotion(displayId: Int, event: MotionEvent) {
         try {
             setDisplayId.invoke(event, displayId)
