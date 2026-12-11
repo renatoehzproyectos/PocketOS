@@ -41,25 +41,7 @@ class DesktopActivity : ComponentActivity() {
         c.hide(WindowInsetsCompat.Type.systemBars())
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (secondary) Pointer.attach(window.decorView, display?.displayId ?: 0)
-        setContent {
-            val prefs by store.data.collectAsState(initial = emptyPreferences())
-            val systemDensity = LocalDensity.current
-            // Lay the shell out like the 1920px-wide Plasma reference on every display,
-            // so sizes (655x516 menu, 52 px panel, 930 px windows) keep the same proportions.
-            val dm = resources.displayMetrics
-            val scale = (maxOf(dm.widthPixels, dm.heightPixels) / 1920f).coerceIn(0.5f, 4f)
-            val shellDensity = Density(scale, 1f)
-            PocketTheme(Color(prefs[Keys.ACCENT] ?: Accents[0])) {
-                CompositionLocalProvider(LocalDensity provides shellDensity) {
-                    Box(Modifier.fillMaxSize().onSizeChanged {
-                        if (secondary) { Pointer.w = it.width.toFloat(); Pointer.h = it.height.toFloat() }
-                    }) {
-                        Desktop(prefs)
-                        if (secondary && !Pointer.overlayOn) CursorOverlay()
-                    }
-                }
-            }
-        }
+        setContent { com.pocketos.desktop.DesktopRoot(secondary) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =

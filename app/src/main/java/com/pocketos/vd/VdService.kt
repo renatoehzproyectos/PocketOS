@@ -82,7 +82,11 @@ class VdService(private val base: Context) : IVdService.Stub() {
             "/system/bin/am", "start", "--display", displayId.toString(), "-n", component,
         ).redirectErrorStream(true).start()
         p.waitFor(6, TimeUnit.SECONDS)
-        p.inputStream.bufferedReader().readText().trim()
+        val txt = p.inputStream.bufferedReader().readText().trim()
+        val key = txt.lines().filter {
+            it.contains("Denial") || it.contains("Exception") || it.contains("Error") || it.contains("Warning")
+        }.take(3).joinToString(" | ") { it.trim().take(300) }
+        key.ifBlank { txt.lines().lastOrNull { it.isNotBlank() } ?: "ok" }
     } catch (t: Throwable) { "startActivity failed: ${t.message}" }
 
     override fun lastError(): String = err
