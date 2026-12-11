@@ -25,7 +25,7 @@ import com.pocketos.system.PocketAccessibilityService
 fun buildReport(ctx: Context): String {
     val dm = ctx.getSystemService(DisplayManager::class.java)
     val sb = StringBuilder()
-    sb.appendLine("PocketOS 0.3.0 · ${Build.MANUFACTURER} ${Build.MODEL}")
+    sb.appendLine("PocketOS 0.3.1 · ${Build.MANUFACTURER} ${Build.MODEL}")
     sb.appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
     sb.appendLine("--- pantallas ---")
     dm.displays.forEach { d ->
@@ -38,7 +38,7 @@ fun buildReport(ctx: Context): String {
     }
     sb.appendLine("--- estado ---")
     sb.appendLine("Escritorio externo activo: ${Pointer.active}")
-    sb.appendLine("Escritorio al frente: ${Pointer.desktopFocused}")
+    sb.appendLine("Escritorio al frente: ${Pointer.desktopFocused}")\n    sb.appendLine("Render HDMI: Presentation (sin Activity externa)")
     sb.appendLine("Accesibilidad: ${PocketAccessibilityService.instance != null}")
     sb.appendLine("Cursor superpuesto: ${Pointer.overlayOn}")
     sb.appendLine("Shizuku: ${com.pocketos.vd.VdHost.status}")

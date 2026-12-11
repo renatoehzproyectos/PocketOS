@@ -15,7 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import com.pocketos.core.display.Diag
-import com.pocketos.core.display.externalDisplay
+import com.pocketos.core.display.externalDisplay\nimport com.pocketos.core.display.closeExternalDesktop
 import com.pocketos.core.display.launchDesktopOnExternal
 import com.pocketos.core.display.resetLaunchAttempts
 import com.pocketos.core.input.Pointer

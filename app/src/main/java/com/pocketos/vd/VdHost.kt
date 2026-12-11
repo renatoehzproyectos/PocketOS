@@ -32,7 +32,7 @@ object VdHost {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             service = IVdService.Stub.asInterface(binder)
             status = "Connected. Apps open inside Plasma-style windows."
-            appCtx?.let { c -> com.pocketos.core.display.launchDesktopOnExternal(c, force = true) }
+            // The HDMI shell is hosted by a Presentation from TouchpadActivity;\n            // an application Context cannot own that window.
         }
         override fun onServiceDisconnected(name: ComponentName) {
             service = null; bound = false
