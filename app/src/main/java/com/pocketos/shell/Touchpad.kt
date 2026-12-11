@@ -43,7 +43,7 @@ private fun RoundBtn(size: Dp, glyph: String, enabled: Boolean = true, onClick: 
 
 @Composable
 fun TouchpadScreen(
-    extName: String?, a11yOn: Boolean,
+    extName: String?, a11yOn: Boolean, mouseOn: Boolean = false,
     onDesktopHere: () -> Unit, onRelaunch: () -> Unit, onHome: () -> Unit,
     onOpenA11y: () -> Unit, onClose: () -> Unit,
 ) {
@@ -117,7 +117,8 @@ fun TouchpadScreen(
                 )
             }
             Text(
-                "Sensibilidad ×${Pointer.sens} · toque = clic · mantener = arrastrar · 2 dedos = scroll",
+                if (mouseOn) "🖱 Ratón externo activo · clic izq = clic · der = atrás · central = menú · rueda = scroll"
+                else "Sensibilidad ×${Pointer.sens} · toque = clic · mantener = arrastrar · 2 dedos = scroll",
                 color = Color(0xFF7F8C9B), fontSize = 10.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
             )

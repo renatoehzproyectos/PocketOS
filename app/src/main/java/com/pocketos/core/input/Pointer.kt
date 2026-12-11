@@ -44,6 +44,12 @@ object Pointer {
         y = (y + dy * sens).coerceIn(0f, (h - 1f).coerceAtLeast(0f))
     }
 
+    /** Movimiento ya escalado (ratón externo): no se multiplica por la sensibilidad del touchpad. */
+    fun moveRaw(dx: Float, dy: Float) {
+        x = (x + dx).coerceIn(0f, (w - 1f).coerceAtLeast(0f))
+        y = (y + dy).coerceIn(0f, (h - 1f).coerceAtLeast(0f))
+    }
+
     private fun touch(action: Int) {
         val v = view?.get() ?: return
         val now = SystemClock.uptimeMillis()
