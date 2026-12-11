@@ -33,6 +33,10 @@ private var attempts = 0
 private var gaveUpLogged = false
 private var shizukuHinted = false
 private var presentation: android.app.Presentation? = null
+private var hostRef: java.lang.ref.WeakReference<androidx.activity.ComponentActivity>? = null
+
+/** La actividad del teléfono que puede alojar la Presentation (se registra en TouchpadActivity). */
+fun registerPresentationHost(a: androidx.activity.ComponentActivity?) { hostRef = a?.let { java.lang.ref.WeakReference(it) } }
 
 /** Plan B: dibuja el escritorio con una Presentation en la pantalla externa (no usa launchDisplayId). */
 fun showDesktopPresentation(host: androidx.activity.ComponentActivity, d: Display): Boolean {
@@ -78,8 +82,10 @@ fun launchDesktopOnExternal(ctx: Context, force: Boolean = false): Boolean {
     } catch (e: Exception) {
         Diag.d("Error al lanzar: ${e.javaClass.simpleName}: ${e.message?.take(300)}")
         if (e is SecurityException) {
-            val host = ctx as? androidx.activity.ComponentActivity
-            if (attempts >= 2 && host != null && showDesktopPresentation(host, d)) {
+            val host = (ctx as? androidx.activity.ComponentActivity) ?: hostRef?.get()
+            // Probado en el log: el shell también recibe Permission Denial, así que se prueba la
+            // Presentation ya en el primer intento.
+            if (host != null && showDesktopPresentation(host, d)) {
                 true
             } else if (VdHost.ready) {
                 val comp = ComponentName(ctx, DesktopActivity::class.java).flattenToShortString()

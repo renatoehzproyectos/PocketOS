@@ -52,6 +52,7 @@ class TouchpadActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.pocketos.vd.VdHost.init(applicationContext)
+        com.pocketos.core.display.registerPresentationHost(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         getSystemService(DisplayManager::class.java)
@@ -90,6 +91,7 @@ class TouchpadActivity : ComponentActivity() {
 
     override fun onDestroy() {
         getSystemService(DisplayManager::class.java).unregisterDisplayListener(listener)
+        com.pocketos.core.display.registerPresentationHost(null)
         com.pocketos.core.display.dismissDesktopPresentation()
         super.onDestroy()
     }
